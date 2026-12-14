@@ -127,6 +127,6 @@ export function analyzeResume(text: string): ResumeAnalysis {
     candidate_name: name, summary, total_years_experience: years, seniority, job_titles: titles,
     technical_skills: by("skill"), programming_languages: by("language"), frameworks_platforms: by("framework"), tools_technologies: by("tool"),
     certifications: certs, education, projects: projects.slice(0, 8), industries,
-    roles: { primary: pick.map(why), secondary: secondary.map(why), related: related.slice(0, 8), alternative: alternative.map(why) },
+    roles: { primary: pick.map(why), secondary: secondary.map(why), related: related.slice(0, 8), alternative: [] },
   };
 }

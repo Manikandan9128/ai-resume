@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Plus, SlidersHorizontal, Search, X, AlertTriangle } from "lucide-react";
+import { SlidersHorizontal, Search, AlertTriangle } from "lucide-react";
 import { Badge, Button, Card, Empty, ErrorBox, Input, PageHeader, Progress, Select, Skeleton, Spinner } from "@/components/ui";
 import { JobCard } from "@/components/job-card";
 import { FiltersPanel } from "@/components/filters-panel";
@@ -11,7 +11,6 @@ import { defaultFilters, type Filters } from "@/lib/filters";
 
 export default function Discover() {
   const { data: rd, loading: rl } = useResume();
-  const [urls, setUrls] = useState<string[]>([""]);
   const [filters, setFilters] = useState<Filters>(defaultFilters());
   const [showFilters, setShowFilters] = useState(false);
   const [result, setResult] = useState<any>(null);
@@ -47,11 +46,9 @@ export default function Discover() {
   }
 
   async function start() {
-    const list = urls.map((u) => u.trim()).filter(Boolean);
-    if (!list.length) return setErr({ msg: "Add at least one LinkedIn Jobs search URL." });
     setErr(null); setStarting(true);
     try {
-      const { id } = await api("/api/searches", { method: "POST", json: { resume_id: rd.resume.id, urls: list, filters } });
+      const { id } = await api("/api/searches", { method: "POST", json: { resume_id: rd.resume.id, filters } });
       const { search: s } = await api(`/api/searches/${id}`); setSearch(s); poll(id);
     } catch (e) { setErr({ msg: (e as Error).message, missing: e instanceof ApiError ? e.body?.missing : undefined }); } finally { setStarting(false); }
   }
@@ -65,14 +62,9 @@ export default function Discover() {
   const stats = result?.stats;
   return (
     <>
-      <PageHeader title="Job Discovery" desc="Add LinkedIn Jobs search URLs. We collect listings with Apify and score each against your resume skills." />
+      <PageHeader title="Job Discovery" desc="We search LinkedIn jobs for your selected roles with Apify and score each against your resume skills." />
       <Card className="mb-6 p-5">
-        <div className="mb-1 text-sm font-medium">LinkedIn Jobs search URLs</div>
-        <p className="mb-3 text-xs text-slate-500">Open LinkedIn Jobs in your browser, apply your search, and paste the address here. Only public job search pages are fetched. No LinkedIn login is used or stored.</p>
-        <div className="space-y-2">{urls.map((u, i) => (<div key={i} className="flex gap-2"><Input value={u} placeholder="https://www.linkedin.com/jobs/search/?keywords=webflow+developer" onChange={(e) => setUrls(urls.map((x, j) => j === i ? e.target.value : x))} />
-          {urls.length > 1 && <Button variant="ghost" onClick={() => setUrls(urls.filter((_, j) => j !== i))} aria-label="Remove URL"><X size={16} /></Button>}</div>))}</div>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => urls.length < 10 && setUrls([...urls, ""])}><Plus size={14} />Add URL</Button>
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" onClick={() => setShowFilters(!showFilters)}><SlidersHorizontal size={14} />Filters</Button>
           <span className="text-xs text-slate-500">Searching for {roles.length ? roles.slice(0, 3).join(", ") + (roles.length > 3 ? ` +${roles.length - 3}` : "") : "no roles selected"} · <Link href="/resume" className="text-indigo-600 underline">edit roles</Link></span>
           <Button className="ml-auto" onClick={start} disabled={starting || active}>{(starting || active) && <Spinner />}{active ? "Searching…" : "Start job search"}</Button></div>
@@ -94,7 +86,7 @@ export default function Discover() {
         <Select value={filters.sort} onChange={(e) => setFilters({ ...filters, sort: e.target.value as any })} aria-label="Sort"><option value="score">Highest match</option><option value="recent">Recently posted</option><option value="experience">Relevant experience</option><option value="salary">Salary</option></Select></div>
       {loadingJobs ? <div className="space-y-4">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-44" />)}</div>
         : result?.jobs?.length ? <div className="space-y-4">{result.jobs.map((j: any) => <JobCard key={j.id} job={j} />)}</div>
-        : <Empty title={stats?.total_collected ? "No jobs match your filters" : "No jobs yet"} icon={<Search size={32} />}>{stats?.total_collected ? "Loosen or reset the filters to see more." : "Paste a LinkedIn Jobs search URL above and start a search."}</Empty>}
+        : <Empty title={stats?.total_collected ? "No jobs match your filters" : "No jobs yet"} icon={<Search size={32} />}>{stats?.total_collected ? "Loosen or reset the filters to see more." : "Select your roles, then start a search."}</Empty>}
     </>
   );
 }

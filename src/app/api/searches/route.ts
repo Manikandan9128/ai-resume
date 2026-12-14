@@ -8,7 +8,7 @@ import { normalizeUrl } from "@/lib/apify/normalize";
 
 const Body = z.object({
   resume_id: z.string().uuid(),
-  urls: z.array(z.string().url()).min(1).max(10),
+  urls: z.array(z.string().url()).max(10).optional(),
   filters: FiltersSchema.optional(),
 });
 
@@ -27,14 +27,16 @@ export async function POST(req: Request) {
     const { user, supabase } = await requireUser();
     const b = Body.parse(await req.json());
     const cfg = await loadApifyConfig(supabase, user.id);
-    const urls = [...new Set(b.urls.map((u) => {
-      try { return validateSearchUrl(u); } catch (e) { throw new HttpError(400, (e as Error).message); }
-    }))];
     const { data: an } = await supabase.from("resume_analysis").select("id").eq("resume_id", b.resume_id).eq("user_id", user.id).maybeSingle();
     if (!an) throw new HttpError(404, "Resume analysis not found");
     const { count } = await supabase.from("suggested_job_roles").select("id", { count: "exact", head: true })
       .eq("resume_id", b.resume_id).eq("user_id", user.id).eq("is_selected", true);
     if (!count) throw new HttpError(400, "Select at least one job role first");
+    const { data: sel } = await supabase.from("suggested_job_roles").select("title")
+      .eq("resume_id", b.resume_id).eq("user_id", user.id).eq("is_selected", true).limit(5);
+    // Build LinkedIn search URLs from the resume's selected roles (no user URL needed).
+    const urls = [...new Set((sel ?? []).map((r: { title: string }) =>
+      validateSearchUrl(`https://www.linkedin.com/jobs/search/?keywords=${encodeURIComponent(r.title)}`)))];
 
     const { data: search, error } = await supabase.from("job_searches").insert({
       user_id: user.id, resume_id: b.resume_id, status: "running", filters: b.filters ?? {}, started_at: new Date().toISOString(),

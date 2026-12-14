@@ -5,7 +5,7 @@ import { Badge, Button, Input } from "@/components/ui";
 import { api } from "@/lib/client-api";
 import { cn } from "@/lib/utils";
 
-const CATS: [string, string][] = [["primary", "Primary roles"], ["secondary", "Secondary roles"], ["related", "Related titles"], ["alternative", "Alternative careers"], ["custom", "Your custom roles"]];
+const CATS: [string, string][] = [["primary", "Primary roles"], ["secondary", "Secondary roles"], ["related", "Related titles"], ["custom", "Your custom roles"]];
 
 export function RolesEditor({ resumeId, roles, onChange }: { resumeId: string; roles: any[]; onChange: (r: any[]) => void }) {
   const [title, setTitle] = useState(""); const [err, setErr] = useState<string | null>(null);
