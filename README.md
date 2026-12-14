@@ -3,7 +3,7 @@
 Resume → rule-based analysis → role suggestions → LinkedIn Jobs URLs → Apify collection → rule-based per-job scoring → filter, save, track. No LLM or AI API key needed.
 
 ## Setup
-1. Create a Supabase project. Run `supabase/migrations/0001_init.sql` then `0002_user_settings.sql` in the SQL editor.
+1. Create a Supabase project. Run `supabase/migrations/0001_init.sql` then `0002_user_settings.sql` then `0003_user_settings_grants.sql` in the SQL editor.
 2. `cp .env.example .env.local` and fill in values (see below).
 3. `npm install && npm run dev`
 
