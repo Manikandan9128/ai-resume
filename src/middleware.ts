@@ -5,6 +5,12 @@ export async function middleware(req: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const path = req.nextUrl.pathname;
+  // Supabase may redirect to any path with ?code=; route it to the callback.
+  if (req.nextUrl.searchParams.has("code") && path !== "/auth/callback") {
+    const cb = new URL("/auth/callback", req.url);
+    cb.searchParams.set("code", req.nextUrl.searchParams.get("code")!);
+    return NextResponse.redirect(cb);
+  }
   const isPublic = path.startsWith("/login") || path.startsWith("/auth") || path === "/setup";
   if (!url || !key) {
     if (path === "/setup") return NextResponse.next();

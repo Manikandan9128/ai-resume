@@ -15,7 +15,7 @@ export default function Login() {
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setErr(null); setInfo(null);
     const sb = createSupabaseBrowser();
-    const { data, error } = mode === "in" ? await sb.auth.signInWithPassword({ email, password }) : await sb.auth.signUp({ email, password });
+    const { data, error } = mode === "in" ? await sb.auth.signInWithPassword({ email, password }) : await sb.auth.signUp({ email, password, options: { emailRedirectTo: `${location.origin}/auth/callback` } });
     setBusy(false);
     if (error) return setErr(error.message);
     if (mode === "up" && !data.session) return setInfo("Check your email to confirm your account, then sign in.");
