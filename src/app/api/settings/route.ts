@@ -16,7 +16,7 @@ export async function PUT(req: Request) {
     const { user, supabase } = await requireUser();
     const { token } = z.object({ token: z.string().trim().min(10).max(300) }).parse(await req.json());
     const { error } = await supabase.from("user_settings").upsert({ user_id: user.id, apify_token: token });
-    if (error) throw new Error(error.message.includes("user_settings") ? "Run migration 0002_user_settings.sql in Supabase first." : error.message);
+    if (error) throw new Error(/does not exist|schema cache/i.test(error.message) ? "Run migration 0002_user_settings.sql in Supabase first." : `Could not save token: ${error.message}`);
     return NextResponse.json({ ok: true, hint: `••••${token.slice(-4)}` });
   } catch (e) { return handleError(e); }
 }

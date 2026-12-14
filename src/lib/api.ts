@@ -11,6 +11,8 @@ export async function requireUser() {
   const supabase = await createSupabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new HttpError(401, "Unauthorized");
+  // Accounts created before the schema existed have no profile row; foreign keys need it.
+  await supabase.from("users").upsert({ id: user.id, email: user.email ?? null }, { onConflict: "id", ignoreDuplicates: true });
   return { user, supabase };
 }
 
