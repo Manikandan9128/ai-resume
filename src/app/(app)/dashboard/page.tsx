@@ -28,11 +28,11 @@ export default function Dashboard() {
   ] as const;
   const next = steps.findIndex((s) => !s[1]);
   const stats = jobs?.stats;
-  const missing = cfg && Object.entries({ "Anthropic API key": cfg.anthropic, "Apify token": cfg.apifyToken, "Apify actor ID": cfg.apifyActor }).filter(([, v]) => !v).map(([k]) => k);
+  const missing = cfg && Object.entries({ "Apify API token": cfg.apifyToken }).filter(([, v]) => !v).map(([k]) => k);
   return (
     <>
       <PageHeader title="Dashboard" desc="Your resume-to-job pipeline at a glance." />
-      {missing && missing.length > 0 && <Card className="mb-6 border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Not configured: <b>{missing.join(", ")}</b>. Set them in <code>.env.local</code> and restart. Related features will return an error until then.</Card>}
+      {missing && missing.length > 0 && <Card className="mb-6 border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Not configured: <b>{missing.join(", ")}</b>. Add it in <a href="/settings" className="underline">Settings</a> to run job searches.</Card>}
       <Card className="mb-6 p-5"><h2 className="mb-4 text-sm font-semibold">Workflow</h2>
         <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">{steps.map(([label, ok, href], i) => (
           <li key={label}><Link href={href} className={cn("flex items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition hover:bg-slate-50", i === next ? "border-indigo-300 bg-indigo-50/60" : "border-slate-200")}>

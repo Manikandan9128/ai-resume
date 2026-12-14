@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { handleError, requireUser, HttpError } from "@/lib/api";
-import { requireEnv } from "@/lib/env";
-import { actorId, startRun, validateSearchUrl } from "@/lib/apify/service";
+import { loadApifyConfig } from "@/lib/apify/config";
+import { startRun, validateSearchUrl } from "@/lib/apify/service";
 import { FiltersSchema } from "@/lib/filters";
 import { normalizeUrl } from "@/lib/apify/normalize";
 
@@ -26,7 +26,7 @@ export async function POST(req: Request) {
   try {
     const { user, supabase } = await requireUser();
     const b = Body.parse(await req.json());
-    requireEnv("APIFY_API_TOKEN", "APIFY_LINKEDIN_JOBS_ACTOR_ID", "ANTHROPIC_API_KEY");
+    const cfg = await loadApifyConfig(supabase, user.id);
     const urls = [...new Set(b.urls.map((u) => {
       try { return validateSearchUrl(u); } catch (e) { throw new HttpError(400, (e as Error).message); }
     }))];
@@ -41,12 +41,12 @@ export async function POST(req: Request) {
     }).select().single();
     if (error) throw new Error(error.message);
 
-    const actor = actorId();
+    const actor = cfg.actorId;
     let started = 0;
     for (const url of urls) {
       let row: Record<string, unknown> = { search_id: search.id, user_id: user.id, source_url: url, actor_id: actor };
       try {
-        const r = await startRun(url);
+        const r = await startRun(cfg, url);
         row = { ...row, apify_run_id: r.runId, apify_dataset_id: r.datasetId, status: "running" };
         started++;
       } catch (e) {
@@ -55,7 +55,7 @@ export async function POST(req: Request) {
       await supabase.from("job_sources").insert(row);
     }
     if (!started) {
-      await supabase.from("job_searches").update({ status: "failed", error: "No Apify run could be started. Check token, actor ID and URL field config.", finished_at: new Date().toISOString() }).eq("id", search.id);
+      await supabase.from("job_searches").update({ status: "failed", error: "No Apify run could be started. Check your Apify token in Settings.", finished_at: new Date().toISOString() }).eq("id", search.id);
     }
     void normalizeUrl;
     return NextResponse.json({ id: search.id, started });

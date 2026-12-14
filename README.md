@@ -1,9 +1,9 @@
 # JobMatch AI
 
-Resume → Claude analysis → role suggestions → LinkedIn Jobs URLs → Apify collection → Claude per-job scoring → filter, save, track.
+Resume → rule-based analysis → role suggestions → LinkedIn Jobs URLs → Apify collection → rule-based per-job scoring → filter, save, track. No LLM or AI API key needed.
 
 ## Setup
-1. Create a Supabase project. Run `supabase/migrations/0001_init.sql` in the SQL editor.
+1. Create a Supabase project. Run `supabase/migrations/0001_init.sql` then `0002_user_settings.sql` in the SQL editor.
 2. `cp .env.example .env.local` and fill in values (see below).
 3. `npm install && npm run dev`
 
@@ -11,9 +11,8 @@ Resume → Claude analysis → role suggestions → LinkedIn Jobs URLs → Apify
 | Var | Purpose |
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase client + auth. All data access uses the user session under RLS. |
-| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | Resume analysis + job scoring. |
-| `APIFY_API_TOKEN` | Server only. |
-| `APIFY_LINKEDIN_JOBS_ACTOR_ID` | Actor you choose and are authorized to use. Not hardcoded. |
+| Apify token | Saved per user in **Settings** (stored server-side, never shown again). Optional fallback: `APIFY_API_TOKEN`. |
+| `APIFY_LINKEDIN_JOBS_ACTOR_ID` | Optional. Defaults to `curious_coder/linkedin-jobs-scraper` (verify it is available to your account; use Settings → Test connection). |
 | `APIFY_ACTOR_URL_FIELD` | Input field the actor reads search URLs from (default `urls`). |
 | `APIFY_ACTOR_EXTRA_INPUT` | JSON merged into actor input (e.g. result count). |
 

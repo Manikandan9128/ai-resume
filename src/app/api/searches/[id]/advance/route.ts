@@ -2,13 +2,14 @@ import { NextResponse } from "next/server";
 import { handleError, requireUser, HttpError } from "@/lib/api";
 import { fetchDataset, getRunState } from "@/lib/apify/service";
 import { loadProfile } from "@/lib/profile";
-import { pool, prefilter, scoreJob } from "@/lib/matching/engine";
-import { model } from "@/lib/claude/client";
+import { pool, scoreJob } from "@/lib/matching/engine";
+import { loadApifyConfig } from "@/lib/apify/config";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export const maxDuration = 120;
-const BATCH = 8;
-const CONCURRENCY = 4;
+const BATCH = 200;
+const CONCURRENCY = 8;
+const MODEL = "rule-based-v1";
 
 /**
  * Client polls this endpoint. Each call does one bounded step:
@@ -29,15 +30,16 @@ export async function POST(_: Request, { params }: { params: Promise<{ id: strin
 
     // 1. ingest
     if (search.status === "running") {
+      const cfg = await loadApifyConfig(supabase, user.id);
       for (const s of all.filter((x) => x.status === "running" && x.apify_run_id)) {
         try {
-          const st = await getRunState(s.apify_run_id);
+          const st = await getRunState(cfg, s.apify_run_id);
           if (st.state === "running") continue;
           if (st.state === "failed") {
             await supabase.from("job_sources").update({ status: "failed", error: st.message?.slice(0, 500) ?? "Apify run failed" }).eq("id", s.id);
             continue;
           }
-          const { jobs, total } = await fetchDataset(st.datasetId);
+          const { jobs, total } = await fetchDataset(cfg, st.datasetId);
           for (let i = 0; i < jobs.length; i += 100) {
             const rows = jobs.slice(i, i + 100).map(({ raw, ...j }) => ({ ...j, raw, user_id: user.id, source_id: s.id }));
             const { error } = await supabase.from("jobs").upsert(rows, { onConflict: "user_id,normalized_url" });
@@ -78,30 +80,15 @@ export async function POST(_: Request, { params }: { params: Promise<{ id: strin
     if (!profile) throw new HttpError(404, "Resume analysis missing");
 
     const batch = todo.slice(0, BATCH);
-    const results = await pool(batch, CONCURRENCY, async (j) => {
-      const pf = prefilter(profile, j);
-      if (!pf.pass) {
-        return { j, skipped: "Not evaluated by AI: little overlap between this job and your resume skills." } as const;
-      }
-      return { j, m: await scoreJob(profile, j) } as const;
-    });
-
-    const fatal = results.find((r) => r.status === "rejected" && isFatal(r.reason));
-    if (fatal && results.every((r) => r.status === "rejected")) {
-      const msg = (fatal as PromiseRejectedResult).reason?.message ?? "Claude API error";
-      await supabase.from("job_searches").update({ status: "failed", error: `Scoring failed: ${msg}`.slice(0, 500), finished_at: new Date().toISOString() }).eq("id", id);
-      return respond(supabase, user.id, id);
-    }
+    const results = await pool(batch, CONCURRENCY, async (j) => ({ j, m: scoreJob(profile, j) }));
 
     const scoreRows: any[] = [];
     for (let k = 0; k < results.length; k++) {
       const r = results[k];
-      const base = { user_id: user.id, job_id: batch[k].id, resume_id: search.resume_id, search_id: id, model: model() };
+      const base = { user_id: user.id, job_id: batch[k].id, resume_id: search.resume_id, search_id: id, model: MODEL };
       if (r.status === "rejected") {
         if (isFatal(r.reason)) continue; // retry next poll
-        scoreRows.push({ ...base, score: 0, explanation: "AI evaluation failed for this job.", breakdown: { skipped: true, error: String(r.reason?.message ?? r.reason).slice(0, 200) } });
-      } else if ("skipped" in r.value) {
-        scoreRows.push({ ...base, score: 0, explanation: r.value.skipped, breakdown: { skipped: true } });
+        scoreRows.push({ ...base, score: 0, explanation: "Evaluation failed for this job.", breakdown: { skipped: true, error: String(r.reason?.message ?? r.reason).slice(0, 200) } });
       } else {
         const m = r.value.m;
         scoreRows.push({

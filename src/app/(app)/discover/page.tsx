@@ -65,7 +65,7 @@ export default function Discover() {
   const stats = result?.stats;
   return (
     <>
-      <PageHeader title="Job Discovery" desc="Add LinkedIn Jobs search URLs. We collect listings with Apify and score each against your resume." />
+      <PageHeader title="Job Discovery" desc="Add LinkedIn Jobs search URLs. We collect listings with Apify and score each against your resume skills." />
       <Card className="mb-6 p-5">
         <div className="mb-1 text-sm font-medium">LinkedIn Jobs search URLs</div>
         <p className="mb-3 text-xs text-slate-500">Open LinkedIn Jobs in your browser, apply your search, and paste the address here. Only public job search pages are fetched. No LinkedIn login is used or stored.</p>
@@ -76,7 +76,7 @@ export default function Discover() {
           <Button variant="outline" size="sm" onClick={() => setShowFilters(!showFilters)}><SlidersHorizontal size={14} />Filters</Button>
           <span className="text-xs text-slate-500">Searching for {roles.length ? roles.slice(0, 3).join(", ") + (roles.length > 3 ? ` +${roles.length - 3}` : "") : "no roles selected"} · <Link href="/resume" className="text-indigo-600 underline">edit roles</Link></span>
           <Button className="ml-auto" onClick={start} disabled={starting || active}>{(starting || active) && <Spinner />}{active ? "Searching…" : "Start job search"}</Button></div>
-        {err && <div className="mt-3"><ErrorBox>{err.msg}{err.missing && <div className="mt-1 text-xs">Set in <code>.env.local</code>: {err.missing.join(", ")}</div>}</ErrorBox></div>}
+        {err && <div className="mt-3"><ErrorBox>{err.msg}{err.missing && <div className="mt-1 text-xs">Missing: {err.missing.join(", ")}. <Link href="/settings" className="underline">Open Settings</Link></div>}</ErrorBox></div>}
         {search && (<div className="mt-4 rounded-lg bg-slate-50 p-4">
           <div className="mb-2 flex items-center justify-between text-sm"><span className="font-medium capitalize">{search.status === "running" ? "Collecting jobs from Apify" : search.status === "scoring" ? `Scoring jobs (${search.jobs_scored}/${search.jobs_collected})` : search.status}</span>
             {active && <Spinner className="text-indigo-600" />}</div>

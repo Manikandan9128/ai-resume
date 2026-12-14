@@ -1,18 +1,10 @@
 import { ApifyClient } from "apify-client";
-import { getEnv, requireEnv, ConfigError } from "@/lib/env";
+import type { ApifyConfig } from "./config";
 import { normalizeItem, type NormalizedJob } from "./normalize";
 
 export type RunState = "running" | "succeeded" | "failed";
 
-function client() {
-  const { APIFY_API_TOKEN } = requireEnv("APIFY_API_TOKEN");
-  // apify-client retries 429/5xx with exponential backoff
-  return new ApifyClient({ token: APIFY_API_TOKEN, maxRetries: 6, minDelayBetweenRetriesMillis: 500 });
-}
-export function actorId() {
-  const { APIFY_LINKEDIN_JOBS_ACTOR_ID } = requireEnv("APIFY_LINKEDIN_JOBS_ACTOR_ID");
-  return APIFY_LINKEDIN_JOBS_ACTOR_ID;
-}
+export const clientFor = (cfg: ApifyConfig) => new ApifyClient({ token: cfg.token, maxRetries: 6, minDelayBetweenRetriesMillis: 500 });
 
 /** Only allow https LinkedIn job-search URLs (supported source). */
 export function validateSearchUrl(u: string): string {
@@ -24,21 +16,13 @@ export function validateSearchUrl(u: string): string {
   return url.toString();
 }
 
-function buildInput(sourceUrl: string) {
-  const field = getEnv("APIFY_ACTOR_URL_FIELD") ?? "urls";
-  let extra: Record<string, unknown> = {};
-  try { extra = JSON.parse(getEnv("APIFY_ACTOR_EXTRA_INPUT") ?? "{}"); } catch { throw new ConfigError(["APIFY_ACTOR_EXTRA_INPUT (invalid JSON)"]); }
-  // Most actors accept either a string array or [{url}] objects; string array is the common case.
-  return { ...extra, [field]: [sourceUrl] };
-}
-
-export async function startRun(sourceUrl: string) {
-  const run = await client().actor(actorId()).start(buildInput(sourceUrl));
+export async function startRun(cfg: ApifyConfig, sourceUrl: string) {
+  const run = await clientFor(cfg).actor(cfg.actorId).start({ ...cfg.extraInput, [cfg.urlField]: [sourceUrl] });
   return { runId: run.id, datasetId: run.defaultDatasetId };
 }
 
-export async function getRunState(runId: string): Promise<{ state: RunState; datasetId: string; message?: string }> {
-  const run = await client().run(runId).get();
+export async function getRunState(cfg: ApifyConfig, runId: string): Promise<{ state: RunState; datasetId: string; message?: string }> {
+  const run = await clientFor(cfg).run(runId).get();
   if (!run) throw new Error("Apify run not found");
   const st = run.status;
   const state: RunState = st === "SUCCEEDED" ? "succeeded"
@@ -47,8 +31,8 @@ export async function getRunState(runId: string): Promise<{ state: RunState; dat
 }
 
 /** Pages through the whole dataset. */
-export async function fetchDataset(datasetId: string, maxItems = 2000): Promise<{ jobs: NormalizedJob[]; total: number; skipped: number }> {
-  const ds = client().dataset(datasetId);
+export async function fetchDataset(cfg: ApifyConfig, datasetId: string, maxItems = 2000): Promise<{ jobs: NormalizedJob[]; total: number; skipped: number }> {
+  const ds = clientFor(cfg).dataset(datasetId);
   const PAGE = 250;
   const byUrl = new Map<string, NormalizedJob>();
   let offset = 0, total = 0, skipped = 0;

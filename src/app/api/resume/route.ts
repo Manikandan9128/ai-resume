@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { handleError, requireUser, HttpError } from "@/lib/api";
 import { detectKind, extractResumeText, MAX_BYTES } from "@/lib/parsing/extract";
-import { analyzeResume } from "@/lib/claude/resume";
-import { model } from "@/lib/claude/client";
+import { analyzeResume } from "@/lib/analysis/resume";
 
 export const maxDuration = 120;
 
@@ -39,8 +38,8 @@ export async function POST(req: Request) {
     const text = await extractResumeText(buf, kind);
     if (text.length < 100) throw new HttpError(422, "Could not read enough text. Scanned/image-only PDFs are not supported.");
 
-    // Analyze first: nothing persisted if the LLM step fails.
-    const a = await analyzeResume(text);
+    // Analyze first: nothing persisted if parsing fails.
+    const a = analyzeResume(text);
 
     const id = crypto.randomUUID();
     const path = `${user.id}/${id}.${kind}`;
@@ -58,7 +57,7 @@ export async function POST(req: Request) {
 
     const { roles, ...rest } = a;
     const { error: aErr } = await supabase.from("resume_analysis").insert({
-      resume_id: id, user_id: user.id, ...rest, raw: a, model: model(),
+      resume_id: id, user_id: user.id, ...rest, raw: a, model: "rule-based-v1",
     });
     if (aErr) throw new Error(aErr.message);
 
