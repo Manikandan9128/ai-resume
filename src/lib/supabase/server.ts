@@ -1,12 +1,14 @@
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
-import { requireEnv } from "@/lib/env";
+import { requireEnv, getEnv, ConfigError } from "@/lib/env";
 
 export async function createSupabaseServer() {
-  const e = requireEnv("NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY");
+  const url = requireEnv("NEXT_PUBLIC_SUPABASE_URL").NEXT_PUBLIC_SUPABASE_URL;
+  const key = getEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY") ?? getEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY");
+  if (!key) throw new ConfigError(["NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"]);
   const store = await cookies();
-  return createServerClient(e.NEXT_PUBLIC_SUPABASE_URL, e.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
+  return createServerClient(url, key, {
     cookies: {
       getAll: () => store.getAll(),
       setAll: (list) => {

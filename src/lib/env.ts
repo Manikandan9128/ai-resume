@@ -24,7 +24,7 @@ export function requireEnv(...names: string[]): Record<string, string> {
 }
 export function configStatus() {
   return {
-    supabase: !!(getEnv("NEXT_PUBLIC_SUPABASE_URL") && getEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY")),
+    supabase: !!(getEnv("NEXT_PUBLIC_SUPABASE_URL") && (getEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY") || getEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY"))),
     anthropic: !!getEnv("ANTHROPIC_API_KEY"),
     apifyToken: !!getEnv("APIFY_API_TOKEN"),
     apifyActor: !!getEnv("APIFY_LINKEDIN_JOBS_ACTOR_ID"),

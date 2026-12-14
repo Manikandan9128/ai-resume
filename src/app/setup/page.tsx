@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 export default function Setup() {
   const c = configStatus();
   const rows = [
-    ["Supabase (NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY)", c.supabase],
+    ["Supabase (NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)", c.supabase],
     ["Anthropic (ANTHROPIC_API_KEY)", c.anthropic],
     ["Apify token (APIFY_API_TOKEN)", c.apifyToken],
     ["Apify actor (APIFY_LINKEDIN_JOBS_ACTOR_ID)", c.apifyActor],
